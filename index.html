@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PUT Calculator">
+    <meta name="description" content="Calculadora de rentabilidad para opciones PUT vendidas">
+    
+    <title>PUT Calculator</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0;
+            background: white;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 15px;
+            padding-bottom: 80px;
+        }
+        
+        .input-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .calculate-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            right: 15px;
+            z-index: 99;
+            max-width: calc(100% - 30px);
+        }
+        
+        .calculate-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+            animation: slideUp 0.4s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-card {
+            background: white;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .result-card.profit {
+            border-color: #22c55e;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+        
+        .result-card.loss {
+            border-color: #ef4444;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+        }
+        
+        .result-header {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .result-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .result-value.positive {
+            color: #22c55e;
+        }
+        
+        .result-value.negative {
+            color: #ef4444;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+        
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 2px solid #f0f0f0;
+        }
+        
+        .metric-label {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .metric-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .info-box {
+            background: #e0f2fe;
+            border-left: 4px solid #0284c7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #0c4a6e;
+            line-height: 1.5;
+        }
+        
+        .scenario {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .scenario-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .scenario-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+        
+        .scenario-detail:last-child {
+            border-bottom: none;
+        }
+        
+        .scenario-detail span:first-child {
+            color: #666;
+        }
+        
+        .scenario-detail span:last-child {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .install-prompt {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        
+        .install-prompt.show {
+            display: flex;
+        }
+        
+        .install-btn {
+            background: white;
+            color: #d97706;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        
+        .close-install {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0 5px;
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: none;
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .calculating .spinner {
+            display: block;
+        }
+
+        .calculating .btn-text {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 PUT Calculator</h1>
+            <p>Rentabilidad de opciones PUT vendidas</p>
+        </div>
+        
+        <div class="content">
+            <div class="install-prompt" id="installPrompt">
+                <div style="flex: 1;">
+                    <strong>📱 Instalar como App</strong><br>
+                    <small>Acceso rápido desde tu pantalla de inicio</small>
+                </div>
+                <button class="install-btn" id="installBtn">Instalar</button>
+                <button class="close-install" id="closeInstall">×</button>
+            </div>
+
+            <div class="input-section">
+                <div class="section-title">💼 Datos de la Operación</div>
+                
+                <div class="input-group">
+                    <label>Precio Actual ($)</label>
+                    <input type="number" id="precioActual" step="0.01" placeholder="150.00" inputmode="decimal">
+                </div>
+                
+                <div class="input-group">
+                    <label>Strike de la PUT ($)</label>
+                    <input type="number" id="strike" step="0.01" placeholder="145.00" inputmode="decimal">
+                </div>
+                
+                <div class="input-group">
+                    <label>Prima por Contrato ($)</label>
+                    <input type="number" id="prima" step="0.01" placeholder="3.50" inputmode="decimal">
+                </div>
+                
+                <div class="input-group">
+                    <label>Número de Contratos</label>
+                    <input type="number" id="numContratos" value="1" min="1" inputmode="numeric">
+                </div>
+                
+                <div class="input-group">
+                    <label>Fecha de Vencimiento</label>
+                    <input type="date" id="fechaVencimiento">
+                </div>
+                
+                <div class="input-group">
+                    <label>Precio al Vencimiento ($)</label>
+                    <input type="number" id="precioVencimiento" step="0.01" placeholder="148.00" inputmode="decimal">
+                </div>
+                
+                <div class="input-group">
+                    <label>Comisión Apertura ($)</label>
+                    <input type="number" id="comisionApertura" step="0.01" value="1.00" inputmode="decimal">
+                </div>
+                
+                <div class="input-group">
+                    <label>Comisión Cierre ($)</label>
+                    <input type="number" id="comisionCierre" step="0.01" value="1.00" inputmode="decimal">
+                </div>
+            </div>
+            
+            <div class="results" id="results">
+                <div class="result-card" id="mainResult">
+                    <div class="result-header">Resultado Neto</div>
+                    <div class="result-value" id="resultadoNeto">$0.00</div>
+                </div>
+                
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">ROI</div>
+                        <div class="metric-value" id="roi">0%</div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-label">Rent. Anual</div>
+                        <div class="metric-value" id="rentabilidadAnual">0%</div>
+                    </div>
+                </div>
+                
+                <div class="scenario">
+                    <div class="scenario-title">📋 Detalle de la Operación</div>
+                    <div class="scenario-detail">
+                        <span>Prima total:</span>
+                        <span id="primaTotal">$0.00</span>
+                    </div>
+                    <div class="scenario-detail">
+                        <span>Comisiones:</span>
+                        <span id="comisionesTotal">$0.00</span>
+                    </div>
+                    <div class="scenario-detail">
+                        <span>Obligación:</span>
+                        <span id="obligacion">$0.00</span>
+                    </div>
+                    <div class="scenario-detail">
+                        <span>Días restantes:</span>
+                        <span id="diasVencimiento">0</span>
+                    </div>
+                    <div class="scenario-detail">
+                        <span>Capital en riesgo:</span>
+                        <span id="capitalRiesgo">$0.00</span>
+                    </div>
+                </div>
+                
+                <div class="info-box" id="infoBox"></div>
+            </div>
+        </div>
+
+        <button class="calculate-btn" id="calculateBtn" onclick="calcular()">
+            <div class="spinner"></div>
+            <span class="btn-text">Calcular Rentabilidad</span>
+        </button>
+    </div>
+    
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('Service Worker registrado'))
+                    .catch(err => console.log('Error al registrar SW:', err));
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPrompt').classList.add('show');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                document.getElementById('installPrompt').classList.remove('show');
+            }
+        });
+
+        document.getElementById('closeInstall').addEventListener('click', () => {
+            document.getElementById('installPrompt').classList.remove('show');
+        });
+
+        // Set default date
+        const today = new Date();
+        const futureDate = new Date(today);
+        futureDate.setDate(futureDate.getDate() + 30);
+        document.getElementById('fechaVencimiento').valueAsDate = futureDate;
+        
+        // Load saved data
+        window.addEventListener('load', () => {
+            const saved = localStorage.getItem('putCalculatorData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.keys(data).forEach(key => {
+                    const elem = document.getElementById(key);
+                    if (elem && elem.type !== 'date') {
+                        elem.value = data[key];
+                    }
+                });
+            }
+        });
+
+        function calcular() {
+            const btn = document.getElementById('calculateBtn');
+            btn.classList.add('calculating');
+            
+            setTimeout(() => {
+                const precioActual = parseFloat(document.getElementById('precioActual').value);
+                const strike = parseFloat(document.getElementById('strike').value);
+                const prima = parseFloat(document.getElementById('prima').value);
+                const numContratos = parseInt(document.getElementById('numContratos').value);
+                const fechaVencimiento = new Date(document.getElementById('fechaVencimiento').value);
+                const precioVencimiento = parseFloat(document.getElementById('precioVencimiento').value);
+                const comisionApertura = parseFloat(document.getElementById('comisionApertura').value);
+                const comisionCierre = parseFloat(document.getElementById('comisionCierre').value);
+                
+                // Validate
+                if (isNaN(precioActual) || isNaN(strike) || isNaN(prima) || isNaN(numContratos) || 
+                    isNaN(precioVencimiento) || isNaN(comisionApertura) || isNaN(comisionCierre)) {
+                    alert('⚠️ Por favor, completa todos los campos');
+                    btn.classList.remove('calculating');
+                    return;
+                }
+                
+                // Save data
+                localStorage.setItem('putCalculatorData', JSON.stringify({
+                    precioActual, strike, prima, numContratos, 
+                    precioVencimiento, comisionApertura, comisionCierre
+                }));
+                
+                const hoy = new Date();
+                const diasHastaVencimiento = Math.ceil((fechaVencimiento - hoy) / (1000 * 60 * 60 * 24));
+                
+                if (diasHastaVencimiento < 0) {
+                    alert('⚠️ La fecha debe ser futura');
+                    btn.classList.remove('calculating');
+                    return;
+                }
+                
+                const primaTotal = prima * 100 * numContratos;
+                const comisionesTotal = comisionApertura + comisionCierre;
+                
+                let beneficioOperacion;
+                let obligacion;
+                
+                if (precioVencimiento >= strike) {
+                    beneficioOperacion = primaTotal - comisionesTotal;
+                    obligacion = 0;
+                } else {
+                    const perdidaPorAccion = strike - precioVencimiento;
+                    const perdidaTotal = perdidaPorAccion * 100 * numContratos;
+                    beneficioOperacion = primaTotal - perdidaTotal - comisionesTotal;
+                    obligacion = perdidaTotal;
+                }
+                
+                const capitalRiesgo = strike * 100 * numContratos;
+                const roi = (beneficioOperacion / capitalRiesgo) * 100;
+                const rentabilidadAnualizada = (roi * 365) / diasHastaVencimiento;
+                
+                // Update UI
+                document.getElementById('resultadoNeto').textContent = formatCurrency(beneficioOperacion);
+                document.getElementById('roi').textContent = roi.toFixed(2) + '%';
+                document.getElementById('rentabilidadAnual').textContent = rentabilidadAnualizada.toFixed(2) + '%';
+                
+                document.getElementById('primaTotal').textContent = formatCurrency(primaTotal);
+                document.getElementById('comisionesTotal').textContent = formatCurrency(comisionesTotal);
+                document.getElementById('obligacion').textContent = formatCurrency(obligacion);
+                document.getElementById('diasVencimiento').textContent = diasHastaVencimiento + ' días';
+                document.getElementById('capitalRiesgo').textContent = formatCurrency(capitalRiesgo);
+                
+                const mainResultCard = document.getElementById('mainResult');
+                const resultadoNetoElement = document.getElementById('resultadoNeto');
+                
+                if (beneficioOperacion >= 0) {
+                    mainResultCard.classList.remove('loss');
+                    mainResultCard.classList.add('profit');
+                    resultadoNetoElement.classList.remove('negative');
+                    resultadoNetoElement.classList.add('positive');
+                } else {
+                    mainResultCard.classList.remove('profit');
+                    mainResultCard.classList.add('loss');
+                    resultadoNetoElement.classList.remove('positive');
+                    resultadoNetoElement.classList.add('negative');
+                }
+                
+                let infoMessage = '';
+                if (precioVencimiento >= strike) {
+                    infoMessage = `✅ <strong>Escenario óptimo:</strong> La acción cotiza a $${precioVencimiento.toFixed(2)}, por encima del strike ($${strike.toFixed(2)}). La PUT vence sin valor y conservas la prima completa.`;
+                } else {
+                    const diferencia = strike - precioVencimiento;
+                    infoMessage = `⚠️ <strong>PUT ejercida:</strong> La acción cotiza a $${precioVencimiento.toFixed(2)}, por debajo del strike ($${strike.toFixed(2)}). Pérdida de $${diferencia.toFixed(2)}/acción, compensada parcialmente por la prima.`;
+                }
+                document.getElementById('infoBox').innerHTML = infoMessage;
+                
+                document.getElementById('results').classList.add('show');
+                
+                // Scroll to results
+                setTimeout(() => {
+                    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+                
+                btn.classList.remove('calculating');
+            }, 300);
+        }
+        
+        function formatCurrency(value) {
+            const sign = value >= 0 ? '+' : '';
+            return sign + '$' + Math.abs(value).toFixed(2);
+        }
+
+        // Allow Enter key to calculate
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    calcular();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
